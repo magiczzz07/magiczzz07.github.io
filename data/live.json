@@ -1,7 +1,24 @@
 {
   "server": "https://extension-marble-extras-cleaner.trycloudflare.com",
-  "updated_at": 1796057787,
+  "updated_at": 1796058006,
   "apps": [
+    {
+      "id": "11c4e0c58d22520e",
+      "name": "Facebook2",
+      "bundle_id": "com.facebook.Facebook12",
+      "version": "584.1.0",
+      "build": "1097955119",
+      "min_ios": "10.0",
+      "size": 234909782,
+      "source": "vault",
+      "added_at": 1796058000,
+      "icon_url": "https://extension-marble-extras-cleaner.trycloudflare.com/a/11c4e0c58d22520e/icon.png",
+      "locked": true,
+      "provision": null,
+      "manifest_url": null,
+      "itms_url": null,
+      "page_url": null
+    },
     {
       "id": "b477334e5a38c8b6",
       "name": "Instagram",
