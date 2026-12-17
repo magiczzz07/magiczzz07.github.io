@@ -272,6 +272,12 @@ summary:focus-visible,
   width: 100%;
 }
 
+.btn-compact {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
 /* Main Page Shell */
 .page-shell {
   padding-top: 24px;
@@ -829,6 +835,104 @@ summary:focus-visible,
   padding: 20px;
 }
 
+.signer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-input);
+}
+
+.signer-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.signer-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: var(--radius-tag);
+  font-size: 12px;
+  font-weight: 500;
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.signer-pill.is-ok {
+  background-color: var(--bg-ok-subtle);
+  color: var(--text-ok);
+  border-color: transparent;
+}
+
+.signer-pill.is-warn {
+  background-color: var(--bg-warn-subtle);
+  color: var(--text-warn);
+  border-color: transparent;
+}
+
+.signer-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sign-toggle {
+  margin-top: 12px;
+  margin-bottom: 12px;
+}
+
+.sign-opts {
+  margin-bottom: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background-color: var(--bg-input);
+  font-size: 13px;
+}
+
+.sign-opts summary {
+  padding: 12px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.sign-opts-body {
+  padding: 0 12px 12px;
+}
+
+.sign-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.cert-summary {
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-input);
+  font-size: 13px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.input-file {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
 .locked-gate {
   padding: 40px 24px;
   text-align: center;
@@ -1233,9 +1337,13 @@ summary:focus-visible,
 
   .app-actions {
     width: 100%;
-    display: grid;
-    grid-template-columns: 1fr auto auto auto;
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px;
+  }
+
+  .app-actions .btn-primary {
+    flex: 1 1 140px;
   }
 
   .page-shell {

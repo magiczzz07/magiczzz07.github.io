@@ -23,7 +23,8 @@
     copy: "M8 8h11v11H8zM5 15H4V4h11v1",
     qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2z",
     trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
-    refresh: "M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"
+    refresh: "M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5",
+    sign: "M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3zM9 12l2 2 4-4"
   };
 
   const state = {
@@ -31,6 +32,7 @@
     serverOnline: false,
     unlocked: false,
     apps: [],
+    signer: null,
     pendingMeta: null
   };
 
@@ -196,7 +198,8 @@
         return {
           url: clean,
           unlocked: Boolean(data.unlocked),
-          apps: Array.isArray(data.apps) ? data.apps : []
+          apps: Array.isArray(data.apps) ? data.apps : [],
+          signer: data.signer || null
         };
       }
     } catch (_) {}
@@ -244,6 +247,7 @@
       state.serverUrl = connected.url;
       state.serverOnline = true;
       state.unlocked = connected.unlocked;
+      state.signer = connected.signer;
       setStored(STORE_KEYS.server, connected.url);
       const trap = $("honeypot-link");
       if (trap) trap.setAttribute("href", connected.url + "/api/internal/trap");
@@ -253,6 +257,7 @@
       state.serverUrl = saved || (liveJson && liveJson.server) || "";
       state.serverOnline = false;
       state.unlocked = false;
+      state.signer = null;
       const livApps = liveJson && Array.isArray(liveJson.apps) ? liveJson.apps : [];
       const ids = new Set(livApps.map((a) => a.id));
       state.apps = livApps.concat(ghApps.filter((a) => !ids.has(a.id)));
@@ -281,6 +286,70 @@
     $("studio-locked-gate").classList.toggle("is-hidden", unlocked);
     $("studio-unlocked-body").classList.toggle("is-hidden", !unlocked);
     $("btn-lock-out").classList.toggle("is-hidden", !unlocked);
+    updateSignerUI();
+  }
+
+  function signerReady() {
+    const s = state.signer;
+    return Boolean(s && s.engine_ready && s.p12_verified && !s.expired);
+  }
+
+  function updateSignerUI() {
+    const s = state.signer;
+    const pill = $("signer-pill");
+    const txt = $("signer-status-text");
+    const fileSign = $("file-autosign");
+    const remoteSign = $("remote-autosign");
+    const bidInput = $("file-custom-bid");
+    const signHint = $("file-sign-hint");
+    if (!pill || !txt) return;
+
+    const ready = signerReady();
+    pill.className = "signer-pill";
+    if (!state.unlocked || !s) {
+      pill.textContent = "Chưa có cert";
+      txt.textContent = "Chưa nạp chứng chỉ ký";
+    } else if (!s.engine_ready) {
+      pill.classList.add("is-warn");
+      pill.textContent = "Chưa sẵn sàng";
+      txt.textContent = "Máy chủ chưa có công cụ ký IPA";
+    } else if (ready) {
+      pill.classList.add("is-ok");
+      pill.textContent = s.kind || "Sẵn sàng";
+      txt.textContent = (s.team || "Cert") + (s.expires ? " · HSD " + s.expires : "");
+    } else if (s.configured && !s.p12_verified) {
+      pill.classList.add("is-warn");
+      pill.textContent = "Chờ mật khẩu";
+      txt.textContent = "Đã lưu cert, cần nhập mật khẩu .p12";
+    } else if (s.expired) {
+      pill.classList.add("is-warn");
+      pill.textContent = "Hết hạn";
+      txt.textContent = "Chứng chỉ đã hết hạn sử dụng";
+    } else {
+      pill.textContent = "Chưa có cert";
+      txt.textContent = "Nạp .p12 và .mobileprovision để ký IPA";
+    }
+
+    if (fileSign) {
+      fileSign.disabled = !ready;
+      fileSign.checked = ready;
+    }
+    if (remoteSign) {
+      const pullChecked = $("remote-pull") ? $("remote-pull").checked : true;
+      remoteSign.disabled = !ready || !pullChecked;
+      remoteSign.checked = ready && pullChecked;
+    }
+    if (bidInput && signHint) {
+      if (s && s.configured && !s.is_wildcard && s.explicit_bundle_id) {
+        bidInput.value = s.explicit_bundle_id;
+        bidInput.disabled = true;
+        signHint.textContent = "Profile cố định Explicit ID (" + s.explicit_bundle_id + "): hệ thống tự đổi Bundle ID khi ký.";
+      } else {
+        if (bidInput.disabled) bidInput.value = "";
+        bidInput.disabled = false;
+        signHint.textContent = "Profile Wildcard hỗ trợ giữ nguyên hoặc đổi Bundle ID để cài nhiều app song song.";
+      }
+    }
   }
 
   function buildAppRowDom(a) {
@@ -357,6 +426,15 @@
         });
       });
       actions.appendChild(copyBtn);
+
+      if (a.source === "vault" && signerReady()) {
+        const signBtn = el("button", "btn btn-ghost");
+        signBtn.type = "button";
+        signBtn.setAttribute("aria-label", "Ký lại bằng chứng chỉ hiện tại");
+        signBtn.appendChild(makeSvgIcon("sign"));
+        signBtn.addEventListener("click", () => resignApp(a.id, a.name));
+        actions.appendChild(signBtn);
+      }
 
       const delBtn = el("button", "btn btn-ghost");
       delBtn.type = "button";
@@ -472,6 +550,33 @@
     });
   }
 
+  async function pollJob(jobId, pin, pw, pf, st) {
+    while (true) {
+      await new Promise((r) => setTimeout(r, 1100));
+      const jr = await fetch(state.serverUrl + "/remote/status?job=" + encodeURIComponent(jobId), {
+        headers: { "X-Pin": pin },
+        cache: "no-store"
+      });
+      if (!jr.ok) throw new Error("Mất kết nối tiến trình xử lý");
+      const job = await jr.json();
+      if (job.state === "error") throw new Error(job.error || "Xử lý thất bại");
+      if (job.state === "done" && job.app) return job.app;
+      if (job.state === "signing") {
+        setProgress(pw, pf, 0.88);
+        setStatus(st, "Đang ký chứng chỉ IPA...", "");
+      } else if (job.state === "parsing") {
+        setProgress(pw, pf, 0.96);
+        setStatus(st, "Đang tách icon và đóng gói OTA...", "");
+      } else if (job.total > 0) {
+        const r = job.downloaded / job.total;
+        setProgress(pw, pf, r * 0.82);
+        setStatus(st, "Đang tải: " + Math.round(r * 100) + "% (" + formatSize(job.downloaded) + " / " + formatSize(job.total) + ")", "");
+      } else if (job.downloaded > 0) {
+        setStatus(st, "Đang tải: " + formatSize(job.downloaded), "");
+      }
+    }
+  }
+
   async function handleFilesSelected(fileList) {
     const files = Array.from(fileList || []).filter((f) => f.name.toLowerCase().endsWith(".ipa"));
     const st = $("upload-status");
@@ -502,6 +607,7 @@
     }
 
     const pin = getStored(STORE_KEYS.pin);
+    const shouldSign = Boolean($("file-autosign") && $("file-autosign").checked && signerReady());
     try {
       const uid = randomHex16();
       const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
@@ -517,21 +623,37 @@
           pin,
           (loadedInChunk) => {
             const overall = (start + loadedInChunk) / file.size;
-            setProgress(pw, pf, overall);
+            setProgress(pw, pf, shouldSign ? overall * 0.78 : overall);
             setStatus(st, "Đang tải lên: " + Math.round(overall * 100) + "% (" + formatSize(start + loadedInChunk) + " / " + formatSize(file.size) + ")", "");
           }
         );
       }
 
-      setStatus(st, "Đang tách icon và tạo gói cài đặt...", "");
-      const rawRes = await sendChunkXhr(state.serverUrl + "/upload/finish?uid=" + uid, new Blob([]), pin, null);
-      const created = JSON.parse(rawRes);
+      let finishUrl = state.serverUrl + "/upload/finish?uid=" + uid;
+      if (shouldSign) {
+        finishUrl += "&sign=1";
+        const cname = $("file-custom-name") ? $("file-custom-name").value.trim() : "";
+        const cbid = $("file-custom-bid") && !$("file-custom-bid").disabled ? $("file-custom-bid").value.trim() : "";
+        if (cname) finishUrl += "&name=" + encodeURIComponent(cname);
+        if (cbid) finishUrl += "&bid=" + encodeURIComponent(cbid);
+        setStatus(st, "Đang ký chứng chỉ IPA...", "");
+        setProgress(pw, pf, 0.85);
+      } else {
+        setStatus(st, "Đang tách icon và tạo gói cài đặt...", "");
+      }
+
+      const rawRes = await sendChunkXhr(finishUrl, new Blob([]), pin, null);
+      const parsed = JSON.parse(rawRes);
+      const created = shouldSign && parsed.id && !parsed.bundle_id
+        ? await pollJob(parsed.id, pin, pw, pf, st)
+        : parsed;
+
       setProgress(pw, pf, 1);
       if (morphs.uploadState) {
         morphs.uploadState.to(ICON_PATHS.check);
         setTimeout(() => morphs.uploadState.to(ICON_PATHS.upload), 2200);
       }
-      setStatus(st, "Đã thêm vào kho: " + created.name, "ok");
+      setStatus(st, (shouldSign ? "Đã ký và thêm vào kho: " : "Đã thêm vào kho: ") + created.name, "ok");
       await discoverAndLoad();
       if (isIOSDevice() && !isBlockedInAppBrowser() && isSafeItmsUrl(created.itms_url)) {
         window.location.href = created.itms_url;
@@ -548,6 +670,7 @@
     const bundleId = $("remote-bid").value.trim();
     const appName = $("remote-name").value.trim();
     const pullViaServer = $("remote-pull").checked;
+    const autoSign = Boolean(pullViaServer && $("remote-autosign") && $("remote-autosign").checked && signerReady());
     const st = $("remote-status");
     const pw = $("remote-progress-wrap");
     const pf = $("remote-progress-fill");
@@ -568,40 +691,21 @@
       const res = await fetch(state.serverUrl + "/remote", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Pin": pin },
-        body: JSON.stringify({ url: rawUrl, bundle_id: bundleId, name: appName, pull: pullViaServer })
+        body: JSON.stringify({ url: rawUrl, bundle_id: bundleId, name: appName, pull: pullViaServer, auto_sign: autoSign })
       });
       if (!res.ok) throw new Error(await res.text());
       const data = await res.json();
 
       if (res.status === 202 && data.id) {
-        const jobId = data.id;
-        while (true) {
-          await new Promise((r) => setTimeout(r, 900));
-          const jr = await fetch(state.serverUrl + "/remote/status?job=" + encodeURIComponent(jobId), {
-            headers: { "X-Pin": pin },
-            cache: "no-store"
-          });
-          if (!jr.ok) throw new Error("Mất kết nối tiến trình tải");
-          const job = await jr.json();
-          if (job.state === "error") throw new Error(job.error || "Tải file thất bại");
-          if (job.state === "done" && job.app) {
-            setProgress(pw, pf, 1);
-            setStatus(st, "Đã tải xong: " + job.app.name, "ok");
-            $("remote-url").value = "";
-            await discoverAndLoad();
-            if (isIOSDevice() && !isBlockedInAppBrowser() && isSafeItmsUrl(job.app.itms_url)) {
-              window.location.href = job.app.itms_url;
-            }
-            return;
-          }
-          if (job.total > 0) {
-            const r = job.downloaded / job.total;
-            setProgress(pw, pf, r);
-            setStatus(st, "Đang tải: " + Math.round(r * 100) + "% (" + formatSize(job.downloaded) + " / " + formatSize(job.total) + ")", "");
-          } else {
-            setStatus(st, "Đang tải: " + formatSize(job.downloaded), "");
-          }
+        const app = await pollJob(data.id, pin, pw, pf, st);
+        setProgress(pw, pf, 1);
+        setStatus(st, (autoSign ? "Đã tải và ký xong: " : "Đã tải xong: ") + app.name, "ok");
+        $("remote-url").value = "";
+        await discoverAndLoad();
+        if (isIOSDevice() && !isBlockedInAppBrowser() && isSafeItmsUrl(app.itms_url)) {
+          window.location.href = app.itms_url;
         }
+        return;
       } else {
         setProgress(pw, pf, 1);
         setStatus(st, "Đã thêm vào kho: " + data.name, "ok");
@@ -611,6 +715,36 @@
     } catch (err) {
       setProgress(pw, pf, null);
       setStatus(st, err.message, "error");
+    }
+  }
+
+  async function resignApp(id, name) {
+    if (!signerReady() || !state.serverUrl) {
+      openCertModal();
+      return;
+    }
+    const pin = getStored(STORE_KEYS.pin);
+    const st = $("upload-status");
+    const pw = $("upload-progress-wrap");
+    const pf = $("upload-progress-fill");
+    try {
+      setProgress(pw, pf, 0.35);
+      setStatus(st, "Đang ký lại " + (name || "ứng dụng") + "...", "");
+      const res = await fetch(state.serverUrl + "/a/" + encodeURIComponent(id) + "/resign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Pin": pin },
+        body: JSON.stringify({})
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const job = await res.json();
+      const updated = await pollJob(job.id, pin, pw, pf, st);
+      setProgress(pw, pf, 1);
+      setStatus(st, "Đã ký lại hoàn tất: " + updated.name, "ok");
+      await discoverAndLoad();
+    } catch (err) {
+      setProgress(pw, pf, null);
+      setStatus(st, err.message, "error");
+      window.alert(err.message);
     }
   }
 
@@ -643,6 +777,56 @@
     $("qr-img").src = "https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=" + encodeURIComponent(url);
     $("qr-link").textContent = url;
     $("modal-qr").classList.add("is-open");
+  }
+
+  function renderCertSummary() {
+    const box = $("cert-summary");
+    if (!box) return;
+    box.replaceChildren();
+    const s = state.signer;
+    if (!s || !s.configured) {
+      box.appendChild(el("div", "", "Chưa có bộ chứng chỉ nào trên máy chủ."));
+      box.appendChild(el("div", "", "Chọn file .p12, .mobileprovision và nhập mật khẩu để bật tự động ký IPA."));
+      return;
+    }
+    const statusText = s.p12_verified
+      ? (s.expired ? "Đã hết hạn" : "Sẵn sàng tự động ký")
+      : "Đã lưu file chứng chỉ, cần xác thực mật khẩu .p12";
+    box.appendChild(el("strong", "", (s.team || "Apple Certificate") + " (" + (s.kind || "Signed") + ")"));
+    box.appendChild(el("div", "", "Trạng thái: " + statusText));
+    if (s.expires) box.appendChild(el("div", "mono", "HSD: " + s.expires + " · UDID: " + (s.udid_count || 0)));
+    if (!s.is_wildcard && s.explicit_bundle_id) {
+      box.appendChild(el("div", "mono", "Explicit ID: " + s.explicit_bundle_id));
+    } else {
+      box.appendChild(el("div", "", "Loại App ID: Wildcard (*)"));
+    }
+  }
+
+  function openCertModal() {
+    if (!state.unlocked || !state.serverUrl) {
+      openSettingsModal();
+      return;
+    }
+    renderCertSummary();
+    $("cert-p12").value = "";
+    $("cert-prov").value = "";
+    $("cert-pass").value = "";
+    setStatus($("cert-status"), "", "");
+    $("modal-cert").classList.add("is-open");
+    setTimeout(() => $("cert-pass").focus(), 80);
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const str = String(reader.result || "");
+        const comma = str.indexOf(",");
+        resolve(comma >= 0 ? str.slice(comma + 1) : str);
+      };
+      reader.onerror = () => reject(new Error("Không đọc được file chứng chỉ"));
+      reader.readAsDataURL(file);
+    });
   }
 
   function activateContentShield() {
@@ -717,6 +901,47 @@
     dz.addEventListener("drop", (e) => handleFilesSelected(e.dataTransfer.files));
 
     $("remote-form").addEventListener("submit", handleRemoteSubmit);
+    if ($("remote-pull")) {
+      $("remote-pull").addEventListener("change", updateSignerUI);
+    }
+    if ($("btn-open-cert")) {
+      $("btn-open-cert").addEventListener("click", openCertModal);
+    }
+    if ($("cert-form")) {
+      $("cert-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const st = $("cert-status");
+        const p12File = $("cert-p12").files[0] || null;
+        const provFile = $("cert-prov").files[0] || null;
+        const password = $("cert-pass").value;
+        const pin = getStored(STORE_KEYS.pin);
+        if (!state.unlocked || !state.serverUrl) {
+          openSettingsModal();
+          return;
+        }
+        try {
+          setStatus(st, "Đang kiểm tra chứng chỉ với OpenSSL...", "");
+          const payload = { password };
+          if (p12File) payload.p12_b64 = await fileToBase64(p12File);
+          if (provFile) payload.prov_b64 = await fileToBase64(provFile);
+          const res = await fetch(state.serverUrl + "/signer/config", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Pin": pin },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error(await res.text());
+          const data = await res.json();
+          state.signer = data.signer || null;
+          updateSignerUI();
+          renderCertSummary();
+          renderAppList();
+          setStatus(st, "Đã xác thực và lưu chứng chỉ thành công", "ok");
+          setTimeout(() => $("modal-cert").classList.remove("is-open"), 900);
+        } catch (err) {
+          setStatus(st, err.message, "error");
+        }
+      });
+    }
 
     $("btn-refresh").addEventListener("click", async () => {
       await discoverAndLoad();

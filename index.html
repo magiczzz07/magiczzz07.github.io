@@ -58,7 +58,7 @@
         <div class="hero-copy">
           <img src="assets/brand/magicz-wordmark.webp" class="wordmark" alt="MagicZ" width="172" height="42">
           <h1 id="hero-heading">Kho ứng dụng iOS riêng tư</h1>
-          <p>Lưu trữ và cài đặt trực tiếp các bản dựng IPA đã ký chứng chỉ qua Safari mà không cần máy tính.</p>
+          <p>Ký chứng chỉ và cài đặt trực tiếp IPA qua Safari.</p>
           <div class="hero-actions">
             <button type="button" id="btn-hero-unlock" class="btn btn-primary">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -146,6 +146,19 @@
         </div>
 
         <div id="studio-unlocked-body" class="is-hidden">
+          <div class="signer-bar">
+            <div class="signer-info">
+              <span id="signer-pill" class="signer-pill">Chưa có cert</span>
+              <span id="signer-status-text" class="signer-text">Chưa nạp chứng chỉ ký</span>
+            </div>
+            <button type="button" id="btn-open-cert" class="btn btn-ghost btn-compact">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3zM9 12l2 2 4-4"></path>
+              </svg>
+              <span>Chứng chỉ</span>
+            </button>
+          </div>
+
           <div class="tabs" role="tablist" aria-label="Nguồn nạp ứng dụng">
             <button type="button" id="tab-file" class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="pane-file">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -177,6 +190,28 @@
 
             <div id="parsed-preview" class="parsed-preview"></div>
 
+            <label class="check-row sign-toggle">
+              <input type="checkbox" id="file-autosign">
+              <span>Tự động ký IPA bằng chứng chỉ đã lưu</span>
+            </label>
+
+            <details id="file-sign-opts" class="sign-opts">
+              <summary>Tùy chỉnh khi ký (Tên app / Bundle ID)</summary>
+              <div class="sign-opts-body">
+                <div class="field-row">
+                  <div class="field">
+                    <label for="file-custom-name" class="field-label">Tên app (tùy chọn)</label>
+                    <input type="text" id="file-custom-name" class="input input-sm" placeholder="Giữ nguyên mặc định">
+                  </div>
+                  <div class="field">
+                    <label for="file-custom-bid" class="field-label">Bundle ID (tùy chọn)</label>
+                    <input type="text" id="file-custom-bid" class="input input-sm mono" placeholder="com.example.app" autocapitalize="none" spellcheck="false">
+                  </div>
+                </div>
+                <p id="file-sign-hint" class="sign-hint"></p>
+              </div>
+            </details>
+
             <div id="upload-progress-wrap" class="progress-wrap">
               <div class="progress-track">
                 <div id="upload-progress-fill" class="progress-fill"></div>
@@ -206,6 +241,11 @@
               <label id="pull-check-wrap" class="check-row">
                 <input type="checkbox" id="remote-pull" checked>
                 <span>Kéo file về kho lưu trữ để tải ổn định hơn</span>
+              </label>
+
+              <label id="remote-sign-wrap" class="check-row sign-toggle">
+                <input type="checkbox" id="remote-autosign">
+                <span>Tự động ký IPA sau khi kéo về kho</span>
               </label>
 
               <button type="submit" class="btn btn-primary btn-full">Tải về kho và tạo nút cài</button>
@@ -286,6 +326,37 @@
               </div>
             </div>
           </details>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-cert" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cert-title">
+    <div class="modal">
+      <div class="modal-grab" aria-hidden="true"></div>
+      <div class="panel-head">
+        <h2 id="cert-title" class="panel-title">Chứng chỉ ký IPA</h2>
+        <button type="button" class="btn btn-ghost" data-close-modal aria-label="Đóng">Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div id="cert-summary" class="cert-summary"></div>
+        <form id="cert-form">
+          <div class="field">
+            <label for="cert-p12" class="field-label">File chứng chỉ .p12 (để trống nếu giữ bản hiện tại)</label>
+            <input type="file" id="cert-p12" class="input input-file" accept=".p12,.pfx">
+          </div>
+          <div class="field">
+            <label for="cert-prov" class="field-label">File .mobileprovision (để trống nếu giữ bản hiện tại)</label>
+            <input type="file" id="cert-prov" class="input input-file" accept=".mobileprovision">
+          </div>
+          <div class="field">
+            <label for="cert-pass" class="field-label">Mật khẩu file .p12</label>
+            <input type="password" id="cert-pass" class="input mono" placeholder="Nhập mật khẩu để giải mã .p12" autocomplete="off" required>
+          </div>
+          <div id="cert-status" class="status-line" aria-live="polite"></div>
+          <div class="modal-actions">
+            <button type="submit" id="btn-save-cert" class="btn btn-primary btn-full">Xác thực và lưu chứng chỉ</button>
+          </div>
         </form>
       </div>
     </div>
