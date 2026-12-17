@@ -316,7 +316,8 @@
     } else if (ready) {
       pill.classList.add("is-ok");
       pill.textContent = s.kind || "Sẵn sàng";
-      txt.textContent = (s.team || "Cert") + (s.expires ? " · HSD " + s.expires : "");
+      const label = s.active_device_name || s.team || "Cert";
+      txt.textContent = label + (s.expires ? " · HSD " + s.expires : "");
     } else if (s.configured && !s.p12_verified) {
       pill.classList.add("is-warn");
       pill.textContent = "Chờ mật khẩu";
@@ -792,13 +793,97 @@
     const statusText = s.p12_verified
       ? (s.expired ? "Đã hết hạn" : "Sẵn sàng tự động ký")
       : "Đã lưu file chứng chỉ, cần xác thực mật khẩu .p12";
-    box.appendChild(el("strong", "", (s.team || "Apple Certificate") + " (" + (s.kind || "Signed") + ")"));
+    const headTitle = (s.active_device_name ? s.active_device_name + " · " : "") + (s.team || "Apple Certificate") + " (" + (s.kind || "Signed") + ")";
+    box.appendChild(el("strong", "", headTitle));
     box.appendChild(el("div", "", "Trạng thái: " + statusText));
     if (s.expires) box.appendChild(el("div", "mono", "HSD: " + s.expires + " · UDID: " + (s.udid_count || 0)));
     if (!s.is_wildcard && s.explicit_bundle_id) {
       box.appendChild(el("div", "mono", "Explicit ID: " + s.explicit_bundle_id));
     } else {
       box.appendChild(el("div", "", "Loại App ID: Wildcard (*)"));
+    }
+  }
+
+  function renderMuacertDevices(devices) {
+    const list = $("muacert-list");
+    if (!list) return;
+    list.replaceChildren();
+    if (!devices || !devices.length) {
+      const empty = el("li", "muacert-row");
+      empty.appendChild(el("span", "panel-meta", "Chưa có thiết bị nào trên MuaCert."));
+      list.appendChild(empty);
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    devices.forEach((dev) => {
+      const li = el("li", "muacert-row");
+      const meta = el("div", "muacert-meta");
+      meta.appendChild(el("strong", "", dev.name || dev.model || "iOS Device"));
+      const subParts = [];
+      if (dev.udid_tail) subParts.push("UDID " + dev.udid_tail);
+      if (dev.added_at) subParts.push(dev.added_at);
+      meta.appendChild(el("span", "mono", subParts.join(" · ")));
+      li.appendChild(meta);
+
+      if (dev.active) {
+        li.appendChild(el("span", "tag tag-ok", "Đang dùng"));
+      } else {
+        const btn = el("button", "btn btn-secondary btn-compact", "Kích hoạt");
+        btn.type = "button";
+        btn.addEventListener("click", () => activateMuacertDevice(dev.id, dev.name));
+        li.appendChild(btn);
+      }
+      frag.appendChild(li);
+    });
+    list.appendChild(frag);
+  }
+
+  async function loadMuacertDevices() {
+    const st = $("muacert-status");
+    const list = $("muacert-list");
+    if (!list || !state.unlocked || !state.serverUrl) return;
+    const pin = getStored(STORE_KEYS.pin);
+    if (!state.signer || !state.signer.muacert_configured) {
+      list.replaceChildren();
+      setStatus(st, "Chưa cấu hình API Key MuaCert", "");
+      return;
+    }
+    try {
+      setStatus(st, "Đang tải danh sách thiết bị...", "");
+      const res = await fetch(state.serverUrl + "/signer/muacert/devices", {
+        headers: { "X-Pin": pin },
+        cache: "no-store"
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      renderMuacertDevices(data.devices || []);
+      setStatus(st, "", "");
+    } catch (err) {
+      setStatus(st, err.message, "error");
+    }
+  }
+
+  async function activateMuacertDevice(deviceId, devName) {
+    const st = $("muacert-status");
+    const pin = getStored(STORE_KEYS.pin);
+    if (!state.unlocked || !state.serverUrl) return;
+    try {
+      setStatus(st, "Đang tải và xác thực chứng chỉ " + (devName || "thiết bị") + "...", "");
+      const res = await fetch(state.serverUrl + "/signer/muacert/activate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Pin": pin },
+        body: JSON.stringify({ device_id: deviceId, password: "1" })
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      state.signer = data.signer || null;
+      updateSignerUI();
+      renderCertSummary();
+      renderAppList();
+      await loadMuacertDevices();
+      setStatus(st, "Đã kích hoạt chứng chỉ cho " + (devName || "thiết bị"), "ok");
+    } catch (err) {
+      setStatus(st, err.message, "error");
     }
   }
 
@@ -812,8 +897,16 @@
     $("cert-prov").value = "";
     $("cert-pass").value = "";
     setStatus($("cert-status"), "", "");
+    setStatus($("muacert-status"), "", "");
+
+    const hasMuaCert = Boolean(state.signer && state.signer.muacert_configured);
+    if ($("muacert-key-details")) $("muacert-key-details").open = !hasMuaCert;
+    if ($("manual-cert-details")) $("manual-cert-details").open = !hasMuaCert && !(state.signer && state.signer.configured);
+
     $("modal-cert").classList.add("is-open");
-    setTimeout(() => $("cert-pass").focus(), 80);
+    if (hasMuaCert) {
+      loadMuacertDevices();
+    }
   }
 
   function fileToBase64(file) {
@@ -906,6 +999,35 @@
     }
     if ($("btn-open-cert")) {
       $("btn-open-cert").addEventListener("click", openCertModal);
+    }
+    if ($("btn-muacert-refresh")) {
+      $("btn-muacert-refresh").addEventListener("click", loadMuacertDevices);
+    }
+    if ($("muacert-key-form")) {
+      $("muacert-key-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const st = $("muacert-status");
+        const apiKey = $("muacert-key-input").value.trim();
+        const pin = getStored(STORE_KEYS.pin);
+        if (!state.unlocked || !state.serverUrl) return;
+        try {
+          setStatus(st, "Đang kiểm tra API Key với MuaCert...", "");
+          const res = await fetch(state.serverUrl + "/signer/muacert/key", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Pin": pin },
+            body: JSON.stringify({ api_key: apiKey })
+          });
+          if (!res.ok) throw new Error(await res.text());
+          const data = await res.json();
+          state.signer = data.signer || state.signer;
+          $("muacert-key-input").value = "";
+          if ($("muacert-key-details")) $("muacert-key-details").open = false;
+          setStatus(st, "Đã lưu API Key (" + (data.device_count || 0) + " thiết bị)", "ok");
+          await loadMuacertDevices();
+        } catch (err) {
+          setStatus(st, err.message, "error");
+        }
+      });
     }
     if ($("cert-form")) {
       $("cert-form").addEventListener("submit", async (e) => {

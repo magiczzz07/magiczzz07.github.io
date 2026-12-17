@@ -332,7 +332,7 @@
   </div>
 
   <div id="modal-cert" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cert-title">
-    <div class="modal">
+    <div class="modal modal-scroll">
       <div class="modal-grab" aria-hidden="true"></div>
       <div class="panel-head">
         <h2 id="cert-title" class="panel-title">Chứng chỉ ký IPA</h2>
@@ -340,24 +340,48 @@
       </div>
       <div class="modal-body">
         <div id="cert-summary" class="cert-summary"></div>
-        <form id="cert-form">
-          <div class="field">
-            <label for="cert-p12" class="field-label">File chứng chỉ .p12 (để trống nếu giữ bản hiện tại)</label>
-            <input type="file" id="cert-p12" class="input input-file" accept=".p12,.pfx">
+
+        <section id="muacert-section" class="muacert-box" aria-label="Thiết bị từ MuaCert">
+          <div class="muacert-head">
+            <span class="field-label">Thiết bị từ MuaCert</span>
+            <button type="button" id="btn-muacert-refresh" class="btn btn-ghost btn-compact">Tải danh sách</button>
           </div>
-          <div class="field">
-            <label for="cert-prov" class="field-label">File .mobileprovision (để trống nếu giữ bản hiện tại)</label>
-            <input type="file" id="cert-prov" class="input input-file" accept=".mobileprovision">
-          </div>
-          <div class="field">
-            <label for="cert-pass" class="field-label">Mật khẩu file .p12</label>
-            <input type="password" id="cert-pass" class="input mono" placeholder="Nhập mật khẩu để giải mã .p12" autocomplete="off" required>
-          </div>
-          <div id="cert-status" class="status-line" aria-live="polite"></div>
-          <div class="modal-actions">
-            <button type="submit" id="btn-save-cert" class="btn btn-primary btn-full">Xác thực và lưu chứng chỉ</button>
-          </div>
-        </form>
+          <ul id="muacert-list" class="muacert-list"></ul>
+          <div id="muacert-status" class="status-line" aria-live="polite"></div>
+
+          <details id="muacert-key-details" class="advanced-cfg">
+            <summary>Cấu hình API Key MuaCert</summary>
+            <form id="muacert-key-form" class="advanced-body">
+              <div class="field">
+                <label for="muacert-key-input" class="field-label">Secret API Key (bắt đầu bằng sk_)</label>
+                <input type="password" id="muacert-key-input" class="input mono" placeholder="sk_…" autocomplete="off" required>
+              </div>
+              <button type="submit" class="btn btn-secondary btn-full">Lưu API Key</button>
+            </form>
+          </details>
+        </section>
+
+        <details id="manual-cert-details" class="advanced-cfg">
+          <summary>Nhập thủ công (.p12 / .mobileprovision)</summary>
+          <form id="cert-form" class="advanced-body">
+            <div class="field">
+              <label for="cert-p12" class="field-label">File chứng chỉ .p12 (để trống nếu giữ bản hiện tại)</label>
+              <input type="file" id="cert-p12" class="input input-file" accept=".p12,.pfx">
+            </div>
+            <div class="field">
+              <label for="cert-prov" class="field-label">File .mobileprovision (để trống nếu giữ bản hiện tại)</label>
+              <input type="file" id="cert-prov" class="input input-file" accept=".mobileprovision">
+            </div>
+            <div class="field">
+              <label for="cert-pass" class="field-label">Mật khẩu file .p12</label>
+              <input type="password" id="cert-pass" class="input mono" placeholder="Nhập mật khẩu để giải mã .p12" autocomplete="off" required>
+            </div>
+            <div id="cert-status" class="status-line" aria-live="polite"></div>
+            <div class="modal-actions">
+              <button type="submit" id="btn-save-cert" class="btn btn-primary btn-full">Xác thực và lưu chứng chỉ</button>
+            </div>
+          </form>
+        </details>
       </div>
     </div>
   </div>
