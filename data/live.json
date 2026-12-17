@@ -1,6 +1,6 @@
 {
-  "server": "https://friends-panels-verde-easier.trycloudflare.com",
-  "updated_at": 1797472512,
+  "server": "https://informed-mainland-publicly-doctrine.trycloudflare.com",
+  "updated_at": 1797472702,
   "apps": [
     {
       "id": "11c4e0c58d22520e",
@@ -12,7 +12,7 @@
       "size": 234909782,
       "source": "vault",
       "added_at": 1796058000,
-      "icon_url": "https://friends-panels-verde-easier.trycloudflare.com/a/11c4e0c58d22520e/icon.png",
+      "icon_url": "https://informed-mainland-publicly-doctrine.trycloudflare.com/a/11c4e0c58d22520e/icon.png",
       "locked": true,
       "provision": null,
       "manifest_url": null,
@@ -29,7 +29,7 @@
       "size": 382605234,
       "source": "vault",
       "added_at": 1795156142,
-      "icon_url": "https://friends-panels-verde-easier.trycloudflare.com/a/b477334e5a38c8b6/icon.png",
+      "icon_url": "https://informed-mainland-publicly-doctrine.trycloudflare.com/a/b477334e5a38c8b6/icon.png",
       "locked": true,
       "provision": null,
       "manifest_url": null,
