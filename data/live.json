@@ -1,51 +1,7 @@
 {
   "server": "https://passage-forms-typing-decrease.trycloudflare.com",
-  "updated_at": 1797475616,
+  "updated_at": 1797477489,
   "apps": [
-    {
-      "id": "17c6211b8fd79f92",
-      "name": "RiceGO Partner (iP X)",
-      "bundle_id": "app.silver2284.lemon5594",
-      "version": "1.0.0",
-      "build": "1",
-      "min_ios": "15.1",
-      "size": 8749895,
-      "source": "vault",
-      "added_at": 1797475612,
-      "icon_url": "https://passage-forms-typing-decrease.trycloudflare.com/a/17c6211b8fd79f92/icon.png",
-      "locked": true,
-      "provision": {
-        "kind": "Ad-Hoc",
-        "expires": "2027-03-22",
-        "expired": false,
-        "udid_count": 1
-      },
-      "manifest_url": null,
-      "itms_url": null,
-      "page_url": null
-    },
-    {
-      "id": "a6ef1c72a92f718f",
-      "name": "RiceGO Partner (iP 11)",
-      "bundle_id": "com.hiuc3842.sign.2026",
-      "version": "1.0.0",
-      "build": "1",
-      "min_ios": "15.1",
-      "size": 8749474,
-      "source": "vault",
-      "added_at": 1797475568,
-      "icon_url": "https://passage-forms-typing-decrease.trycloudflare.com/a/a6ef1c72a92f718f/icon.png",
-      "locked": true,
-      "provision": {
-        "kind": "Ad-Hoc",
-        "expires": "2027-01-14",
-        "expired": false,
-        "udid_count": 1
-      },
-      "manifest_url": null,
-      "itms_url": null,
-      "page_url": null
-    },
     {
       "id": "11c4e0c58d22520e",
       "name": "Facebook2",
