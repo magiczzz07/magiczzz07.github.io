@@ -1,7 +1,29 @@
 {
   "server": "https://passage-forms-typing-decrease.trycloudflare.com",
-  "updated_at": 1797564343,
+  "updated_at": 1797564352,
   "apps": [
+    {
+      "id": "8ad5b98a15f1c561",
+      "name": "RiceGO Partner (iP 11)",
+      "bundle_id": "com.hiuc3842.sign.2026",
+      "version": "1.0.0",
+      "build": "1",
+      "min_ios": "15.1",
+      "size": 9401095,
+      "source": "vault",
+      "added_at": 1797564348,
+      "icon_url": "https://passage-forms-typing-decrease.trycloudflare.com/a/8ad5b98a15f1c561/icon.png",
+      "locked": true,
+      "provision": {
+        "kind": "Ad-Hoc",
+        "expires": "2027-01-14",
+        "expired": false,
+        "udid_count": 1
+      },
+      "manifest_url": null,
+      "itms_url": null,
+      "page_url": null
+    },
     {
       "id": "11c4e0c58d22520e",
       "name": "Facebook2",
