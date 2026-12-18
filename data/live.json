@@ -1,7 +1,29 @@
 {
   "server": "https://passage-forms-typing-decrease.trycloudflare.com",
-  "updated_at": 1797564352,
+  "updated_at": 1797564396,
   "apps": [
+    {
+      "id": "bc3590bd87ca944e",
+      "name": "RiceGO Partner (iP X)",
+      "bundle_id": "app.silver2284.lemon5594",
+      "version": "1.0.0",
+      "build": "1",
+      "min_ios": "15.1",
+      "size": 9401509,
+      "source": "vault",
+      "added_at": 1797564392,
+      "icon_url": "https://passage-forms-typing-decrease.trycloudflare.com/a/bc3590bd87ca944e/icon.png",
+      "locked": true,
+      "provision": {
+        "kind": "Ad-Hoc",
+        "expires": "2027-03-22",
+        "expired": false,
+        "udid_count": 1
+      },
+      "manifest_url": null,
+      "itms_url": null,
+      "page_url": null
+    },
     {
       "id": "8ad5b98a15f1c561",
       "name": "RiceGO Partner (iP 11)",
