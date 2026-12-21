@@ -1,6 +1,6 @@
 {
-  "server": "https://christ-satin-motivated-lifetime.trycloudflare.com",
-  "updated_at": 1797902511,
+  "server": "https://explained-motion-communications-papua.trycloudflare.com",
+  "updated_at": 1797879040,
   "apps": [
     {
       "id": "bc3590bd87ca944e",
@@ -12,7 +12,7 @@
       "size": 9401509,
       "source": "vault",
       "added_at": 1797564392,
-      "icon_url": "https://christ-satin-motivated-lifetime.trycloudflare.com/a/bc3590bd87ca944e/icon.png",
+      "icon_url": "https://explained-motion-communications-papua.trycloudflare.com/a/bc3590bd87ca944e/icon.png",
       "locked": true,
       "provision": {
         "kind": "Ad-Hoc",
@@ -34,7 +34,7 @@
       "size": 9401095,
       "source": "vault",
       "added_at": 1797564348,
-      "icon_url": "https://christ-satin-motivated-lifetime.trycloudflare.com/a/8ad5b98a15f1c561/icon.png",
+      "icon_url": "https://explained-motion-communications-papua.trycloudflare.com/a/8ad5b98a15f1c561/icon.png",
       "locked": true,
       "provision": {
         "kind": "Ad-Hoc",
@@ -56,7 +56,7 @@
       "size": 234909782,
       "source": "vault",
       "added_at": 1796058000,
-      "icon_url": "https://christ-satin-motivated-lifetime.trycloudflare.com/a/11c4e0c58d22520e/icon.png",
+      "icon_url": "https://explained-motion-communications-papua.trycloudflare.com/a/11c4e0c58d22520e/icon.png",
       "locked": true,
       "provision": null,
       "manifest_url": null,
@@ -73,7 +73,7 @@
       "size": 382605234,
       "source": "vault",
       "added_at": 1795156142,
-      "icon_url": "https://christ-satin-motivated-lifetime.trycloudflare.com/a/b477334e5a38c8b6/icon.png",
+      "icon_url": "https://explained-motion-communications-papua.trycloudflare.com/a/b477334e5a38c8b6/icon.png",
       "locked": true,
       "provision": null,
       "manifest_url": null,
